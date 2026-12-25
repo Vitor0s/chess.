@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chess Arena — Xadrez grátis</title>
+<script>
+// Carrega a biblioteca de regras por fontes alternativas. O jogo só inicia
+// depois que a biblioteca estiver disponível.
+(function(){
+  const sources=[
+    'https://cdn.jsdelivr.net/npm/chess.js@0.10.3/chess.js',
+    'https://unpkg.com/chess.js@0.10.3/chess.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js'
+  ];
+  window.chessLibraryReady=new Promise(resolve=>{
+    let i=0;
+    function next(){
+      if(window.Chess){resolve(true);return;}
+      if(i>=sources.length){resolve(false);return;}
+      const script=document.createElement('script');
+      script.src=sources[i++]; script.async=true;
+      script.onload=()=>{ if(window.Chess) resolve(true); else next(); };
+      script.onerror=next;
+      document.head.appendChild(script);
+    }
+    next();
+  });
+})();
+</script>
+<style>
+:root{--bg:#20252b;--panel:#2b333b;--panel2:#39434d;--text:#f6f7f8;--muted:#c0c9d1;--green:#81b64c;--green2:#b5e078;--light:#ffffff;--dark:#769656;--line:#46515c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+button,select{font:inherit}button{border:0;border-radius:9px;padding:11px 14px;background:var(--panel2);color:var(--text);cursor:pointer;font-weight:650}button:hover{filter:brightness(1.13)}button.primary{background:var(--green);color:#14200d}button:disabled{opacity:.4;cursor:not-allowed}
+header{height:64px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(18px,calc((100vw - 1220px)/2));background:#20262d;position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-size:21px;font-weight:850;letter-spacing:-.7px}.logo{width:34px;height:34px;border-radius:9px;background:var(--green);display:grid;place-items:center;color:#14200d;font-size:23px}
+nav{display:flex;gap:5px}nav button{background:transparent;color:var(--muted)}nav button.active{color:var(--text);background:var(--panel2)}
+.wrap{max-width:1220px;margin:26px auto;padding:0 18px}.hero{display:flex;justify-content:space-between;align-items:end;margin-bottom:20px}.eyebrow{color:var(--green2);font-weight:800;text-transform:uppercase;letter-spacing:1.5px;font-size:11px}.hero h1{font-size:clamp(26px,4vw,38px);margin:5px 0}.hero p{color:var(--muted);margin:0}
+.layout{display:grid;grid-template-columns:minmax(300px, min(64vw,690px)) minmax(270px,1fr);gap:22px;align-items:start}
+.boardbox{background:var(--panel);padding:14px;border-radius:15px;box-shadow:0 12px 35px #0003}.player{display:flex;align-items:center;gap:10px;padding:7px 3px 12px}.avatar{width:35px;height:35px;border-radius:50%;display:grid;place-items:center;background:#45515e;font-size:20px}.player strong{display:block}.player small{color:var(--muted)}.clock{margin-left:auto;background:#111820;padding:7px 13px;border-radius:7px;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}.clock.running{background:#e8edf1;color:#17202a}
+#board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;overflow:hidden;border-radius:5px;touch-action:manipulation}.sq{position:relative;display:grid;place-items:center;aspect-ratio:1;cursor:pointer;font-size:clamp(26px,5.4vw,57px);line-height:1;user-select:none}.sq.light{background:var(--light)}.sq.dark{background:var(--dark)}.sq.selected{box-shadow:inset 0 0 0 5px #f6e65b}.sq.last{background-image:linear-gradient(#f5e85b66,#f5e85b66)}.sq.hint:after{content:"";width:26%;height:26%;border-radius:50%;background:#142a2270;position:absolute}.sq.capture:after{content:"";position:absolute;inset:3px;border:5px solid #142a2270;border-radius:50%}.piece{z-index:1;filter:drop-shadow(0 2px 1px #0004);pointer-events:none}.coords{position:absolute;font-size:10px;font-weight:800;left:4px;top:3px;color:#fff9;z-index:2}.board-actions{display:flex;justify-content:space-between;gap:7px;margin-top:12px;flex-wrap:wrap}.board-actions button{flex:1;min-width:75px}
+.side{display:grid;gap:14px}.card{background:var(--panel);border:1px solid #303944;border-radius:14px;padding:17px}.card h2{font-size:17px;margin:0 0 13px}.modegrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.mode{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;min-height:82px}.mode span{font-size:22px}.mode small{color:var(--muted);font-weight:500}.mode.chosen{outline:2px solid var(--green);background:#30402c}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.select{width:100%;background:var(--panel2);color:var(--text);border:1px solid var(--line);padding:10px;border-radius:8px}
+.moves{height:185px;overflow:auto;background:#1a2027;border-radius:9px;padding:8px;font-variant-numeric:tabular-nums}.move-row{display:grid;grid-template-columns:28px 1fr 1fr;padding:5px 7px;border-radius:5px}.move-row:nth-child(even){background:#ffffff08}.move-row span:first-child{color:var(--muted)}.status{padding:10px;background:#1a2027;border-radius:8px;color:var(--green2);font-weight:700;margin-bottom:10px}.note{color:var(--muted);font-size:12px;line-height:1.5}.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:22px}.feature{background:var(--panel);border-radius:12px;padding:15px}.feature b{display:block;margin:5px 0}.feature p{color:var(--muted);font-size:13px;margin:0}.page{display:none}.page.show{display:block}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#f4f6f8;color:#17202a;padding:11px 17px;border-radius:10px;box-shadow:0 5px 25px #0005;display:none;z-index:10}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.wrap{margin:18px auto}.side{grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}.hero{align-items:start;gap:10px;flex-direction:column}}
+@media(max-width:560px){header{padding:0 12px;height:auto;min-height:60px;flex-wrap:wrap}nav{width:100%;overflow:auto}nav button{padding:8px 10px}.wrap{padding:0 10px}.boardbox{padding:8px}.side{grid-template-columns:1fr}.side .wide{grid-column:auto}.sq{font-size:clamp(25px,10vw,46px)}.feature-grid{grid-template-columns:1fr}}
+
+/* Visual verde e branco e modo de tabuleiro isolado */
+#board .sq.light{background:#ffffff}
+#board .sq.dark{background:#769656}
+#boardOnlyToggle{background:#315f36;color:#fff}
+body.board-only{overflow:hidden;background:#111}
+body.board-only header,body.board-only .hero,body.board-only .side,
+body.board-only .player,body.board-only .board-actions{display:none!important}
+body.board-only main.wrap{padding:0!important;margin:0!important;max-width:none!important;width:100vw;height:100dvh;display:flex;align-items:center;justify-content:center}
+body.board-only #play{display:flex!important;align-items:center;justify-content:center;width:100%;height:100%}
+body.board-only .layout{display:block!important;width:100%;height:100%;margin:0!important}
+body.board-only .boardbox{border:0!important;border-radius:0!important;padding:0!important;background:#111!important;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+body.board-only #board{width:min(100vw,100dvh);height:min(100vw,100dvh);max-width:100vw;max-height:100dvh;border-radius:0}
+body.board-only #boardOnlyExit{display:block}
+#boardOnlyExit{display:none;position:fixed;z-index:9999;top:12px;right:12px;border:0;border-radius:999px;padding:10px 14px;background:#17251b;color:white;font-weight:700}
+
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">♞</div>Chess Arena</div><nav><button class="active" data-page="play">Jogar</button><button data-page="puzzles">Desafios</button><button data-page="learn">Aprender</button><button data-page="stats">Estatísticas</button></nav></header>
+<button id="boardOnlyExit" type="button">✕ Sair do tabuleiro</button><main class="wrap">
+<section id="play" class="page show">
+<div class="hero"><div><div class="eyebrow">Sua arena de xadrez</div><h1>Hora de jogar.</h1><p>Treine, desafie seus limites e divirta-se. Sempre grátis.</p></div><button class="primary" id="newGameTop">＋ Nova partida</button></div>
+<div class="layout"><div class="boardbox">
+<div class="player"><div class="avatar">🤖</div><div><strong id="topName">Computador</strong><small id="topSub">Adversário</small></div><div class="clock" id="topClock">10:00</div></div>
+<div id="board" aria-label="Tabuleiro de xadrez"></div>
+<div class="player"><div class="avatar">🙂</div><div><strong>Você</strong><small>Jogador local</small></div><div class="clock running" id="bottomClock">10:00</div></div>
+<div class="board-actions"><button id="undo">↶ Desfazer</button><button id="flip">⇅ Virar</button><button id="hint">Dica</button><button id="review">Revisar</button><button id="restart">⟳ Reiniciar</button><button id="boardOnlyToggle" type="button">⛶ Só tabuleiro</button></div>
+</div>
+<aside class="side">
+<div class="card"><h2>Escolha como jogar</h2><div class="modegrid"><button class="mode chosen" data-mode="bot"><span>🤖</span><b>Contra o bot</b><small>Treine sozinho</small></button><button class="mode" data-mode="local"><span>👥</span><b>Dois jogadores</b><small>No mesmo aparelho</small></button></div><p class="note" id="modeNote">O computador responde com jogadas legais para você praticar.</p><label for="difficulty">Dificuldade do bot</label><select class="select" id="difficulty"><option value="easy">Fácil</option><option value="medium" selected>Médio</option><option value="hard">Difícil</option></select><div style="height:10px"></div><label for="time">Tempo da partida</label><select class="select" id="time"><option value="1">Bullet · 1 min</option><option value="3">Blitz · 3 min</option><option value="5">Blitz · 5 min</option><option value="10" selected>Rapid · 10 min</option><option value="15">Rapid · 15 min</option></select><div style="height:10px"></div><button class="primary" style="width:100%" id="start">Começar partida</button></div>
+<div class="card wide"><h2>Partida</h2><div class="status" id="status">Brancas jogam primeiro</div><div class="moves" id="moves"><div class="note">Seus movimentos aparecerão aqui.</div></div></div>
+<div class="card"><h2>Visual do tabuleiro</h2><select class="select" id="theme"><option value="classic">Clássico</option><option value="blue">Azul</option><option value="purple">Roxo</option></select><p class="note">Escolha suas cores favoritas.</p></div>
+<div class="card wide"><h2>Revisão da partida</h2><div id="reviewBox" class="note">Finalize ou pause uma partida e toque em Revisar para ver um resumo dos lances.</div></div>
+</aside></div>
+<div class="feature-grid"><div class="feature">🧩<b>Desafios diários</b><p>Resolva posições e exercite sua visão tática.</p></div><div class="feature">📖<b>Aprenda xadrez</b><p>Conheça princípios, estratégias e aberturas.</p></div><div class="feature">📈<b>Acompanhe seu jogo</b><p>Veja suas partidas e acompanhe sua evolução.</p></div></div>
+</section>
+<section id="puzzles" class="page"><div class="hero"><div><div class="eyebrow">Treino tático</div><h1>Desafios</h1><p>Pequenos exercícios para treinar seu raciocínio.</p></div></div><div class="card"><h2>Desafio de hoje</h2><p>Encontre uma jogada que dê xeque-mate em um lance. Dica: observe as peças que protegem o rei adversário.</p><button class="primary" onclick="showToast('Abra uma partida e pratique táticas. Os puzzles interativos serão adicionados em uma próxima versão.')">Começar desafio</button><p class="note">Esta versão inicial apresenta a área de desafios; o banco de puzzles ainda não está conectado.</p></div></section>
+<section id="learn" class="page"><div class="hero"><div><div class="eyebrow">Centro de aprendizado</div><h1>Aprenda xadrez</h1><p>Conceitos essenciais para evoluir.</p></div></div><div class="feature-grid"><div class="feature">♟️<b>Controle do centro</b><p>Dispute as casas centrais e abra espaço para suas peças.</p></div><div class="feature">♘<b>Desenvolvimento</b><p>Coloque cavalos e bispos em casas ativas antes de atacar.</p></div><div class="feature">♔<b>Segurança do rei</b><p>Faça o roque quando for seguro e mantenha o rei protegido.</p></div></div></section>
+<section id="stats" class="page"><div class="hero"><div><div class="eyebrow">Seu progresso</div><h1>Estatísticas</h1><p>Resumo desta sessão neste dispositivo.</p></div></div><div class="feature-grid"><div class="feature"><div class="eyebrow">Partidas iniciadas</div><h2 id="statGames">0</h2></div><div class="feature"><div class="eyebrow">Movimentos feitos</div><h2 id="statMoves">0</h2></div><div class="feature"><div class="eyebrow">Vitórias</div><h2 id="statWins">0</h2></div></div><p class="note">As estatísticas são locais e reiniciam quando a página é recarregada.</p></section>
+</main><div class="toast" id="toast"></div>
+<script>
+window.chessLibraryReady.then(libraryLoaded=>{
+const $=s=>document.querySelector(s);
+if(!libraryLoaded || typeof window.Chess!=='function'){
+ const msg=document.createElement('div'); msg.style.cssText='background:#ffe6a8;color:#382600;padding:12px;text-align:center;font-weight:700';
+ msg.textContent='Não foi possível carregar as regras do xadrez. Verifique a internet e toque em Recarregar.'; document.body.prepend(msg);
+ $('#start').disabled=true; $('#newGameTop').disabled=true; $('#status').textContent='Biblioteca de xadrez indisponível.'; return;
+}
+const glyph={w:{k:'♔',q:'♕',r:'♖',b:'♗',n:'♘',p:'♙'},b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}};
+let game=null, selected=null, legal=[], flipped=false, mode='bot', started=false, minutes=10, whiteTime=600,blackTime=600,timer=null,stats={games:0,moves:0,wins:0},lastMove=null, difficulty='medium', moveSnapshots=[]; 
+try {
+ game = new Chess();
+ // Compatibilidade entre versões do chess.js:
+ // a versão 0.10.x usa in_checkmate/in_draw/in_check,
+ // enquanto versões recentes usam isCheckmate/isDraw/isCheck.
+ if (game && typeof game.isCheckmate !== 'function' && typeof game.in_checkmate === 'function')
+   game.isCheckmate = () => game.in_checkmate();
+ if (game && typeof game.isDraw !== 'function' && typeof game.in_draw === 'function')
+   game.isDraw = () => game.in_draw();
+ if (game && typeof game.isCheck !== 'function' && typeof game.in_check === 'function')
+   game.isCheck = () => game.in_check();
+} catch(e) { console.error('Erro ao criar partida de xadrez:', e); }
+function showToast(t){let x=$('#toast');x.textContent=t;x.style.display='block';clearTimeout(showToast.t);showToast.t=setTimeout(()=>x.style.display='none',2600)}
+function squareName(r,c){return 'abcdefgh'[c]+(8-r)}
+function render(){
+ const board=$('#board');board.innerHTML='';let rows=Array.from({length:8},(_,i)=>i),cols=Array.from({length:8},(_,i)=>i);if(flipped){rows.reverse();cols.reverse()}
+ const moves=selected?game.moves({square:selected,verbose:true}):[];
+ rows.forEach((r,ri)=>cols.forEach((c,ci)=>{let sq=squareName(r,c),p=game.get(sq),el=document.createElement('div');el.className='sq '+((r+c)%2?'dark':'light');if(selected===sq)el.classList.add('selected');if(lastMove&&[lastMove.from,lastMove.to].includes(sq))el.classList.add('last');let target=moves.find(m=>m.to===sq);if(target)el.classList.add(p?'capture':'hint');if(ci===0)el.innerHTML+=`<span class="coords">${8-r}</span>`;if(ri===7)el.innerHTML+=`<span class="coords" style="left:auto;right:4px;top:auto;bottom:2px">${'abcdefgh'[c]}</span>`;if(p)el.innerHTML+=`<span class="piece" style="color:${p.color==='w'?'#fff':'#171717'};text-shadow:${p.color==='w'?'0 1px 2px #333,1px 0 #333':'0 1px 2px #fff'}">${glyph[p.color][p.type]}</span>`;el.setAttribute('role','button');el.setAttribute('tabindex','0');el.setAttribute('aria-label','Casa '+sq+(p?' com peça '+p.color+' '+p.type:' vazia'));
+ el.addEventListener('click',e=>{e.preventDefault();tap(sq)});
+ el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(sq)}});
+ board.appendChild(el)}));
+ renderMoves();$('#status').textContent=game.isCheckmate()?'Xeque-mate!':game.isDraw()?'Empate.':game.isCheck()?'Xeque! '+(game.turn()==='w'?'Brancas':'Pretas')+' jogam':(game.turn()==='w'?'Brancas':'Pretas')+' jogam';$('#undo').disabled=game.history().length===0;
+}
+function tap(sq){if(!started){begin()}if(!started||game.game_over())return;let p=game.get(sq);if(selected){let move=game.move({from:selected,to:sq,promotion:'q'});if(move){lastMove=move;selected=null;stats.moves++;render();afterMove();return}}
+ if(p&&p.color===game.turn()&&(mode==='local'||game.turn()==='w')){selected=sq;render()}else{selected=null;render()}}
+function afterMove(){if(game.game_over()){stopTimer();if(game.isCheckmate()&&((mode==='bot'&&game.turn()==='w')||(mode==='local'&&game.turn()==='b')))stats.wins++;updateStats();showToast(game.isCheckmate()?'Xeque-mate!': 'Partida empatada.');return}if(mode==='bot'&&game.turn()==='b'){setTimeout(botMove,450)}}
+function material(g){let v={p:100,n:320,b:330,r:500,q:900,k:0},sum=0;g.board().flat().forEach(p=>{if(p)sum+=(p.color==='w'?1:-1)*v[p.type]});return sum}
+function chooseBotMove(){
+ let ms=game.moves({verbose:true}); if(!ms.length)return null;
+ if(difficulty==='easy')return ms[Math.floor(Math.random()*ms.length)];
+ if(difficulty==='medium'){let checks=ms.filter(m=>m.san.includes('+')||m.san.includes('#')),caps=ms.filter(m=>m.captured);let pool=checks.length?checks:caps.length&&Math.random()<.8?caps:ms;return pool[Math.floor(Math.random()*pool.length)]}
+ // Difícil: busca curta, avaliando material e xeque-mate.
+ let best=[],bestScore=Infinity;
+ for(const m of ms){let copy=new Chess(game.fen());copy.move(m);let score=material(copy);let replies=copy.moves({verbose:true});if(copy.in_checkmate())score=-100000;
+   if(replies.length){let worst=-Infinity;for(const r of replies){let c2=new Chess(copy.fen());c2.move(r);let val=material(c2);if(c2.in_checkmate())val=100000;worst=Math.max(worst,val)}score=worst}
+   if(score<bestScore){bestScore=score;best=[m]}else if(score===bestScore)best.push(m)
+ }return best[Math.floor(Math.random()*best.length)]
+}
+function botMove(){if(!started||game.game_over()||game.turn()!=='b')return;let m=chooseBotMove();if(!m)return;lastMove=game.move(m);stats.moves++;render();afterMove()}
+function renderMoves(){let h=game.history();if(!h.length){$('#moves').innerHTML='<div class="note">Seus movimentos aparecerão aqui.</div>';return}let out='';for(let i=0;i<h.length;i+=2)out+=`<div class="move-row"><span>${i/2+1}.</span><span>${h[i]||''}</span><span>${h[i+1]||''}</span></div>`;$('#moves').innerHTML=out;$('#moves').scrollTop=$('#moves').scrollHeight}
+function startTimer(){stopTimer();timer=setInterval(()=>{if(!started)return;let key=game.turn()==='w'?'whiteTime':'blackTime';if(key==='whiteTime')whiteTime--;else blackTime--;updateClocks();if(whiteTime<=0||blackTime<=0){stopTimer();started=false;$('#status').textContent='Tempo esgotado!';showToast('Fim de jogo por tempo.')}},1000)}
+function stopTimer(){if(timer)clearInterval(timer);timer=null}
+function fmt(t){return Math.floor(Math.max(0,t)/60)+':'+String(Math.max(0,t)%60).padStart(2,'0')}
+function updateClocks(){$('#bottomClock').textContent=fmt(whiteTime);$('#topClock').textContent=fmt(blackTime);$('#bottomClock').classList.toggle('running',game.turn()==='w'&&started);$('#topClock').classList.toggle('running',game.turn()==='b'&&started)}
+function updateStats(){$('#statGames').textContent=stats.games;$('#statMoves').textContent=stats.moves;$('#statWins').textContent=stats.wins}
+function newGame(){game.reset();selected=null;lastMove=null;started=false;stopTimer();minutes=Number($('#time').value);whiteTime=blackTime=minutes*60;updateClocks();$('#status').textContent='Brancas jogam primeiro';render()}
+function begin(){if(!game){showToast('O jogo ainda está carregando. Recarregue a página.');return}if(started){showToast('A partida já está em andamento.');return}try{newGame();started=true;stats.games++;updateStats();startTimer();updateClocks();render();showToast('Partida iniciada! Você joga com as brancas.')}catch(err){console.error('Falha ao iniciar partida:',err);started=false;stopTimer();$('#status').textContent='Erro ao iniciar: '+(err && err.message ? err.message : 'falha desconhecida');showToast('Erro ao iniciar a partida.')}}
+$('.modegrid').addEventListener('click',e=>{let b=e.target.closest('[data-mode]');if(!b)return;mode=b.dataset.mode;document.querySelectorAll('.mode').forEach(x=>x.classList.toggle('chosen',x===b));$('#topName').textContent=mode==='bot'?'Computador':'Jogador 2';$('#modeNote').textContent=mode==='bot'?'O computador responde com jogadas legais para você praticar.':'Passe o aparelho para o outro jogador a cada turno.';newGame()});
+$('#boardOnlyToggle').onclick=()=>{document.body.classList.add('board-only')};
+$('#boardOnlyExit').onclick=()=>{document.body.classList.remove('board-only')};
+$('#start').onclick=begin;$('#newGameTop').onclick=begin;$('#restart').onclick=()=>{newGame();begin()};$('#undo').onclick=()=>{if(!game.history().length)return;game.undo();if(mode==='bot'&&game.turn()==='b')game.undo();selected=null;lastMove=null;stats.moves=Math.max(0,stats.moves-(mode==='bot'?2:1));render();updateStats()};$('#flip').onclick=()=>{flipped=!flipped;render()};$('#hint').onclick=()=>{if(!started){showToast('Comece uma partida primeiro.');return}let ms=game.moves({verbose:true});if(!ms.length)return;let m=ms[Math.floor(Math.random()*ms.length)];selected=m.from;render();showToast('Dica: uma jogada legal foi destacada.');};
+$('#time').onchange=()=>{if(!started)newGame()};
+$('#difficulty').onchange=e=>{difficulty=e.target.value};
+$('#review').onclick=()=>{
+ const hist=game.history({verbose:true}); if(!hist.length){$('#reviewBox').textContent='Ainda não há lances para revisar.';return}
+ let captures=hist.filter(m=>m.captured).length, checks=hist.filter(m=>m.san.includes('+')||m.san.includes('#')).length;
+ let text=`${hist.length} meio-lances registrados. ${captures} captura(s) e ${checks} xeque(s). `;
+ text+=game.game_over()?(game.isCheckmate()?'A partida terminou em xeque-mate.': 'A partida terminou empatada.'):'A partida ainda está em andamento.';
+ text+=' Revise o histórico ao lado e use Desfazer para testar alternativas. Esta revisão é um resumo básico, não uma análise de engine.';
+ $('#reviewBox').textContent=text; showToast('Resumo da revisão atualizado.')
+};
+$('#theme').onchange=e=>{let v=e.target.value,root=document.documentElement;if(v==='blue'){root.style.setProperty('--light','#dee3e8');root.style.setProperty('--dark','#6b8eaa')}else if(v==='purple'){root.style.setProperty('--light','#eee1f2');root.style.setProperty('--dark','#9874a8')}else{root.style.setProperty('--light','#eeeed2');root.style.setProperty('--dark','#769656')}};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('show',x.id===b.dataset.page))});
+if(game){newGame();render()}else{$('#status').textContent='Erro ao carregar o mecanismo de xadrez. Verifique a internet e recarregue.';}
+});
+</script></body></html>
